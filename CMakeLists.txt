@@ -12,7 +12,7 @@ find_package(SDL3 REQUIRED)
 find_package(bgfx REQUIRED)
 find_package(cglm REQUIRED)
 
-add_executable(game src/main.cpp)
+add_executable(game src/main.cpp src/state.cpp)
 
 target_compile_options(game PRIVATE -Wall -Wextra)
 target_link_libraries(game PRIVATE SDL3::SDL3 bgfx::bgfx cglm::cglm)
