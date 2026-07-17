@@ -1,6 +1,5 @@
 #include "state.h"
 #include <SDL3/SDL.h>
-#include <SDL3/SDL_init.h>
 #include <bgfx/bgfx.h>
 
 #define SDL_MAIN_USE_CALLBACKS 1
@@ -13,9 +12,11 @@ void initBgfx(AppState *state) {
   init.platformData.nwh = (void *)"#canvas";
   init.resolution.width = state->m_width;
   init.resolution.height = state->m_height;
-  // init.resolution.reset = m_reset;
+  init.resolution.reset = BGFX_RESET_VSYNC;
 
-  bgfx::init(init);
+  if (!bgfx::init(init)) {
+    SDL_Log("Failed to init bgfx");
+  }
 }
 
 SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
@@ -34,9 +35,8 @@ SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
   return SDL_APP_CONTINUE;
 }
 
-SDL_AppResult SDL_AppInit(void **state, int argc, char *argv[]) {
-  AppState *as = new AppState();
-  initBgfx(as);
+SDL_AppResult SDL_AppInit(void **appState, int argc, char *argv[]) {
+  AppState *state = new AppState();
 
   SDL_SetHint(SDL_HINT_MAIN_CALLBACK_RATE, "60");
 
@@ -47,13 +47,26 @@ SDL_AppResult SDL_AppInit(void **state, int argc, char *argv[]) {
     return SDL_APP_FAILURE;
   }
 
-  SDL_CreateWindow("sanket143", 640, 480, 0);
+  state->m_windowHandle =
+      SDL_CreateWindow("sanket143", state->m_width, state->m_height, 0);
 
-  *state = as;
+  initBgfx(state);
+
+  *appState = state;
 
   return SDL_APP_CONTINUE;
 }
 
-SDL_AppResult SDL_AppIterate(void *appstate) {}
+SDL_AppResult SDL_AppIterate(void *appState) {
+  AppState *state = (AppState *)appState;
+  bgfx::setViewClear(0, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, 0x443355FF, 1.0f,
+                     0);
+  bgfx::setViewRect(0, 0, 0, state->m_width, state->m_height);
+
+  bgfx::touch(0);
+  bgfx::frame(false);
+
+  return SDL_APP_CONTINUE;
+}
 
 void SDL_AppQuit(void *appstate, SDL_AppResult result) { SDL_Quit(); }
