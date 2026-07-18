@@ -5,11 +5,13 @@
 #include "sokol_gfx.h"
 #include "shaders/triangle.glsl.h"
 #include "ext/vector_float3.hpp"
+#include "ext/vector_float2.hpp"
 #include <cstdint>
 
 typedef struct  {
     glm::vec3 position;
     uint32_t color;
+    glm::vec2 uv;
 } Vertex;
 
 class GameState {
@@ -27,23 +29,55 @@ public:
     m_height = 720;
     m_width = 720;
 
+    uint32_t pixels[4*4] = {
+      0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF, 0xFF000000,
+      0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF,
+      0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF, 0xFF000000,
+      0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF,
+    };
+
+    sg_image_desc img_desc = (sg_image_desc){
+      .width = 4,
+      .height = 4,
+      .data.mip_levels[0] = SG_RANGE(pixels),
+      .label = "texcube-image",
+    };
+
+    sg_image img = sg_make_image(&img_desc);
+    sg_view_desc view_dsc = (sg_view_desc){
+       .texture {.image = img},
+       .label = "checkboard"
+    };
+
+    m_bindings.views[0] = sg_make_view(&view_dsc);
+
+    sg_sampler_desc sampler_dsc = (sg_sampler_desc){
+      .label = "texcube-sampler"
+    };
+
+    m_bindings.samplers[SMP_smp] = sg_make_sampler(&sampler_dsc);
+
     // pipeline
     Vertex vertices[] = {
       Vertex {
         .position = glm::vec3{ 0.5f,  0.5f, 0.5f },
-        .color = 0xff3c14dc
+        .color = 0xff3c14dc,
+        .uv = glm::vec2{100, 100},
       },
       Vertex {
         .position = glm::vec3{ 0.5f,  -0.5f, 0.5f },
-        .color = 0xff3c14dc
+        .color = 0xff3c14dc,
+        .uv = glm::vec2{0, 100},
       },
       Vertex {
         .position = glm::vec3{ -0.5f,  -0.5f, 0.5f },
-        .color = 0xff3c14dc
+        .color = 0xff3c14dc,
+        .uv = glm::vec2{0, 0},
       },
       Vertex {
         .position = glm::vec3{ -0.5f,  0.5f, 0.5f },
-        .color = 0xff3c14dc
+        .color = 0xff3c14dc,
+        .uv = glm::vec2{0, 100},
       },
     };
 
@@ -72,6 +106,7 @@ public:
         .attrs = {
           [ATTR_triangle_position].format = SG_VERTEXFORMAT_FLOAT3,
           [ATTR_triangle_color0].format = SG_VERTEXFORMAT_UBYTE4N,
+          [ATTR_triangle_texcoord0].format = SG_VERTEXFORMAT_FLOAT2,
         },
       },
       .label = "triangle-pipeline"
