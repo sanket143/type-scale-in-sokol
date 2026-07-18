@@ -1,7 +1,14 @@
 #include "sokol_gfx.h"
 #include "shaders/triangle.glsl.h"
+#include "ext/vector_float3.hpp"
+#include <cstdint>
 
-class AppState {
+typedef struct  {
+    glm::vec3 position;
+    uint32_t color;
+} Vertex;
+
+class GameState {
 public:
   int m_width;
   int m_height;
@@ -16,11 +23,19 @@ public:
     m_width = 960;
 
     // pipeline
-    float vertices[] = {
-      // positions           // colors
-      0.0f,  0.5f, 0.5f,     1.0f, 0.0f, 0.0f, 1.0f,
-      0.5f, -0.5f, 0.5f,     0.0f, 1.0f, 0.0f, 1.0f,
-     -0.5f, -0.5f, 0.5f,     0.0f, 0.0f, 1.0f, 1.0f
+    Vertex vertices[] = {
+      Vertex {
+        .position = glm::vec3{ 0.0f,  0.5f, 0.5f },
+        .color = 0xff0000ff
+      },
+      Vertex {
+        .position = glm::vec3{ 0.5f,  -0.5f, 0.5f },
+        .color = 0xff00ff00
+      },
+      Vertex {
+        .position = glm::vec3{ -0.5f,  -0.5f, 0.5f },
+        .color = 0xffff0000
+      },
     };
 
     sg_buffer_desc v_buffer_desc = (sg_buffer_desc){
@@ -36,7 +51,7 @@ public:
       .layout = {
         .attrs = {
           [ATTR_triangle_position].format = SG_VERTEXFORMAT_FLOAT3,
-          [ATTR_triangle_color0].format = SG_VERTEXFORMAT_FLOAT4,
+          [ATTR_triangle_color0].format = SG_VERTEXFORMAT_UBYTE4N,
         },
       },
       .label = "triangle-pipeline"

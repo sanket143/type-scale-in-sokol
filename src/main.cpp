@@ -6,7 +6,7 @@
 #include "sokol_log.h"
 #include "state.h"
 
-AppState gameState;
+GameState gameState;
 
 void init(void) {
   sg_desc desc = (sg_desc){
@@ -51,7 +51,7 @@ sapp_desc sokol_main(int argc, char *argv[]) {
     .width = gameState.m_width,
     .height = gameState.m_height,
     .depth_format = SAPP_PIXELFORMAT_NONE,
-    .window_title = "Kenney Jam 20206",
+    .window_title = "Kenney Jam 2026",
     .icon.sokol_default = true,
     .logger.func = slog_func,
     .html5.canvas_resize = true,

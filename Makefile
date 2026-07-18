@@ -6,4 +6,5 @@ compile-shaders:
 
 update-libs:
 	PROJECT_DIR=${CURDIR} sh vendor/sokol/update.sh
+	PROJECT_DIR=${CURDIR} sh vendor/glm/update.sh
 
