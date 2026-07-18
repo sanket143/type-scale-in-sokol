@@ -1,12 +1,11 @@
+#include "state.h"
+#include "sokol_log.h"
 #include "sokol_app.h"
 #include "sokol_audio.h"
 #include "sokol_gfx.h"
 #include "sokol_glue.h"
-#include "sokol_letterbox.h"
-#include "sokol_log.h"
-#include "state.h"
 
-GameState gameState;
+GameState game_state;
 
 void init(void) {
   sg_desc desc = (sg_desc){
@@ -16,20 +15,30 @@ void init(void) {
 
   sg_setup(&desc);
 
-  gameState.init();
+  game_state.init();
 }
 
 void frame(void) {
   sg_pass pass = (sg_pass){
-    .action = gameState.m_pass_action,
+    .action = game_state.m_pass_action,
     .swapchain = sglue_swapchain()
   };
 
-  sg_begin_pass(&pass);
-  sg_apply_pipeline(gameState.m_pipeline);
-  sg_apply_bindings(gameState.m_bindings);
 
-  sg_draw(0, 3, 1);
+  sg_begin_pass(&pass);
+
+  const slbx_viewport vp = slbx_letterbox(sapp_width(), sapp_height(), &game_state.lbox);
+
+  sg_apply_viewport(vp.x, vp.y, vp.width, vp.height, true);
+  sg_apply_scissor_rect(vp.x, vp.y, vp.width, vp.height, true);
+
+  sg_apply_pipeline(game_state.m_pipeline);
+  sg_apply_bindings(game_state.m_bindings);
+
+  sg_draw(0, 6, 1);
+
+  sg_apply_viewport(0, 0, sapp_width(), sapp_height(), true);
+  sg_apply_scissor_rect(0, 0, sapp_width(), sapp_height(), true);
 
   sg_end_pass();
   sg_commit();
@@ -48,8 +57,8 @@ sapp_desc sokol_main(int argc, char *argv[]) {
     .frame_cb = frame,
     .cleanup_cb = cleanup,
     .event_cb = input,
-    .width = gameState.m_width,
-    .height = gameState.m_height,
+    .width = game_state.m_width,
+    .height = game_state.m_height,
     .depth_format = SAPP_PIXELFORMAT_NONE,
     .window_title = "Kenney Jam 2026",
     .icon.sokol_default = true,

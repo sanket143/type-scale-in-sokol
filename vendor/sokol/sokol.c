@@ -10,6 +10,8 @@
 #else
 #define SOKOL_GLCORE
 #endif
+
+#define SOKOL_LETTERBOX_IMPL
 #include "sokol_app.h"
 #include "sokol_audio.h"
 #include "sokol_gfx.h"
