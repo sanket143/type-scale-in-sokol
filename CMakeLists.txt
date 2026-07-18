@@ -1,6 +1,7 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.20)
 project(game C CXX)
 
+set(CMAKE_C_STANDARD 23)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -8,33 +9,29 @@ if(EMSCRIPTEN)
     set(CMAKE_EXECUTABLE_SUFFIX ".html")
 endif()
 
-find_package(SDL3 REQUIRED)
-find_package(bgfx REQUIRED)
-find_package(cglm REQUIRED)
+set(SOKOL_HEADERS
+    vendor/sokol/sokol_gfx.h
+    vendor/sokol/sokol_app.h
+    vendor/sokol/sokol_audio.h
+    vendor/sokol/sokol_glue.h
+)
 
-add_executable(game src/main.cpp src/state.cpp)
+add_library(sokol STATIC vendor/sokol/sokol.c ${SOKOL_HEADERS})
+target_include_directories(sokol INTERFACE vendor/sokol)
 
-target_compile_options(game PRIVATE -Wall -Wextra)
-target_link_libraries(game PRIVATE SDL3::SDL3 bgfx::bgfx cglm::cglm)
+find_package(Threads REQUIRED)
+target_link_libraries(sokol PUBLIC Threads::Threads)
 
-if ("${PLATFORM}" STREQUAL "Web")
-    add_custom_command(
-        TARGET ${PROJECT_NAME} PRE_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/shaders $<TARGET_FILE_DIR:${PROJECT_NAME}>/../resources
-    )
-else()
-    add_custom_command(
-        TARGET ${PROJECT_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/src/shaders $<TARGET_FILE_DIR:${PROJECT_NAME}>/shaders
-    )
-endif()
+add_executable(game src/main.cpp)
+target_link_libraries(game sokol)
 
-if(EMSCRIPTEN)
-    target_link_options(game PRIVATE 
-        "-sUSE_SDL=0"              # Prevent Emscripten from injecting its legacy SDL2 port
-        "-sALLOW_MEMORY_GROWTH=1"  # Allow the WebAssembly memory heap to expand
-        "-sASYNCIFY=0"             # Keep disabled unless you absolutely need blocking C code
-        # "--preload-file assets"  # Uncomment this later to bundle a folder of images/sounds
-    )
-endif()
+set(CMAKE_EXECUTABLE_SUFFIX ".html")
+
+# We're only focusing on HTML5
+target_link_options(game PRIVATE 
+    "-sUSE_WEBGL2=1"
+    "-sALLOW_MEMORY_GROWTH=1"
+    "-sASYNCIFY=0"
+    # "--preload-file assets"  # Uncomment this later to bundle a folder of images/sounds
+)
 

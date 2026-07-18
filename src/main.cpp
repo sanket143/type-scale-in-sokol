@@ -1,72 +1,60 @@
+#include "sokol_app.h"
+#include "sokol_audio.h"
+#include "sokol_gfx.h"
+#include "sokol_glue.h"
+#include "sokol_letterbox.h"
+#include "sokol_log.h"
 #include "state.h"
-#include <SDL3/SDL.h>
-#include <bgfx/bgfx.h>
 
-#define SDL_MAIN_USE_CALLBACKS 1
-#include <SDL3/SDL_main.h>
+AppState gameState;
 
-void initBgfx(AppState *state) {
-  bgfx::Init init;
-  // init.type = args.m_type;
-  // init.vendorId = args.m_pciId;
-  init.platformData.nwh = (void *)"#canvas";
-  init.resolution.width = state->m_width;
-  init.resolution.height = state->m_height;
-  init.resolution.reset = BGFX_RESET_VSYNC;
+void init(void) {
+  sg_desc desc = (sg_desc){
+    .logger.func = slog_func,
+    .environment = sglue_environment(),
+  };
 
-  if (!bgfx::init(init)) {
-    SDL_Log("Failed to init bgfx");
-  }
+  sg_setup(&desc);
+
+  gameState.init();
 }
 
-SDL_AppResult SDL_AppEvent(void *appstate, SDL_Event *event) {
-  switch (event->type) {
-  case SDL_EVENT_QUIT: {
-    SDL_Quit();
-  }
-  case SDL_EVENT_KEY_DOWN:
-    if (event->key.key == SDLK_ESCAPE) {
+void frame(void) {
+  sg_pass pass = (sg_pass){
+    .action = gameState.m_pass_action,
+    .swapchain = sglue_swapchain()
+  };
 
-      SDL_Quit();
-      return SDL_APP_SUCCESS;
-    }
-  }
+  sg_begin_pass(&pass);
+  sg_apply_pipeline(gameState.m_pipeline);
+  sg_apply_bindings(gameState.m_bindings);
 
-  return SDL_APP_CONTINUE;
+  sg_draw(0, 3, 1);
+
+  sg_end_pass();
+  sg_commit();
 }
 
-SDL_AppResult SDL_AppInit(void **appState, int argc, char *argv[]) {
-  AppState *state = new AppState();
+void cleanup(void) { sg_shutdown(); }
 
-  SDL_SetHint(SDL_HINT_MAIN_CALLBACK_RATE, "60");
+void input(const sapp_event *e) {}
 
-  if (!SDL_SetAppMetadata("Kenny gamejam", "0.0.0", "me.sanket143.kenney")) {
-    return SDL_APP_FAILURE;
-  }
-  if (!SDL_Init(SDL_INIT_VIDEO)) {
-    return SDL_APP_FAILURE;
-  }
+sapp_desc sokol_main(int argc, char *argv[]) {
+  (void)argc;
+  (void)argv;
 
-  state->m_windowHandle =
-      SDL_CreateWindow("sanket143", state->m_width, state->m_height, 0);
-
-  initBgfx(state);
-
-  *appState = state;
-
-  return SDL_APP_CONTINUE;
+  return (sapp_desc){
+    .init_cb = init,
+    .frame_cb = frame,
+    .cleanup_cb = cleanup,
+    .event_cb = input,
+    .width = gameState.m_width,
+    .height = gameState.m_height,
+    .depth_format = SAPP_PIXELFORMAT_NONE,
+    .window_title = "Kenney Jam 20206",
+    .icon.sokol_default = true,
+    .logger.func = slog_func,
+    .html5.canvas_resize = true,
+    .html5.update_document_title = true,
+  };
 }
-
-SDL_AppResult SDL_AppIterate(void *appState) {
-  AppState *state = (AppState *)appState;
-  bgfx::setViewClear(0, BGFX_CLEAR_COLOR | BGFX_CLEAR_DEPTH, 0x443355FF, 1.0f,
-                     0);
-  bgfx::setViewRect(0, 0, 0, state->m_width, state->m_height);
-
-  bgfx::touch(0);
-  bgfx::frame(false);
-
-  return SDL_APP_CONTINUE;
-}
-
-void SDL_AppQuit(void *appstate, SDL_AppResult result) { SDL_Quit(); }

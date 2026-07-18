@@ -1,3 +1,5 @@
 build
 vcpkg_installed
 
+# Since you can compile these using sokol
+*.glsl.h
