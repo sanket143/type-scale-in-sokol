@@ -13,6 +13,14 @@
 
 GameState game_state;
 
+static const int scale_characters[5] = {
+  SAPP_KEYCODE_S,
+  SAPP_KEYCODE_C,
+  SAPP_KEYCODE_A,
+  SAPP_KEYCODE_L,
+  SAPP_KEYCODE_E,
+};
+
 void print_matrix(glm::mat4 matrix){
   for(int i = 0; i < 4; i++){
     std::print("{}: ", i);
@@ -58,7 +66,7 @@ void frame(void) {
   sg_apply_bindings(game_state.m_bindings);
 
 
-  for(int i = 0; i < 6; i++){
+  for(int i = 0; i < 5; i++){
     vs_params_t vs_params;
 
     glm::mat4 m = glm::translate(game_state.model, glm::vec3(-1.0 + 0.5 * i, 0.0, 0.0));
@@ -68,7 +76,9 @@ void frame(void) {
     memcpy(vs_params.model , glm::value_ptr(m), sizeof(glm::mat4));
     memcpy(vs_params.view , glm::value_ptr(game_state.view), sizeof(glm::mat4));
     memcpy(vs_params.projection, glm::value_ptr(game_state.projection), sizeof(glm::mat4));
+
     vs_params.idx = i;
+    vs_params.is_active = game_state.m_used_chars[scale_characters[i]];
 
     // game_state.model = glm::rotate(game_state.model, glm::radians(game_state.rotation), glm::vec3(0.0, 0.0, 1.0));
 
@@ -90,7 +100,25 @@ void cleanup(void) {
   sg_shutdown();
 }
 
-void input(const sapp_event *e) {}
+void input(const sapp_event *e) {
+  switch(e->type){
+    case SAPP_EVENTTYPE_KEY_UP: {
+      switch(e->key_code){
+        case SAPP_KEYCODE_S:
+        case SAPP_KEYCODE_C:
+        case SAPP_KEYCODE_A:
+        case SAPP_KEYCODE_L:
+        case SAPP_KEYCODE_E:
+          game_state.m_used_chars[e->key_code] = 1;
+          break;
+        default:
+          break;
+      }
+
+      break;
+    }
+  }
+}
 
 sapp_desc sokol_main(int argc, char *argv[]) {
   (void)argc;

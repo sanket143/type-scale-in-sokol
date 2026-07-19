@@ -40,6 +40,8 @@ public:
 
   stbi_uc* image_pixels;
 
+  int m_used_chars[256] = {0};
+
   void init() {
     // window
     m_height = 320;
