@@ -1,6 +1,7 @@
 #ifndef GAME_STATE_H
 #define GAME_STATE_H
 
+#include "ext/matrix_clip_space.hpp"
 #define STB_IMAGE_IMPLEMENTATION
 
 #include <cstdint>
@@ -12,6 +13,7 @@
 #include "ext/vector_float2.hpp"
 #include "ext/matrix_float4x4.hpp"
 #include "ext/matrix_transform.hpp"
+#include "ext/matrix_clip_space.hpp"
 #include "stb_image.h"
 
 typedef struct  {
@@ -26,7 +28,10 @@ public:
   int m_height;
 
   // matrices
-  glm::mat4 mvp;
+  glm::mat4 model;
+  glm::mat4 view;
+  glm::mat4 projection;
+  float rotation;
 
   sg_pipeline m_pipeline;
   sg_bindings m_bindings;
@@ -37,10 +42,13 @@ public:
 
   void init() {
     // window
-    m_height = 64;
-    m_width = 64;
+    m_height = 270;
+    m_width = 480;
+    rotation = 0.5;
 
-    mvp = glm::rotate(glm::mat4(1.0f), glm::radians(0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
+    model = glm::rotate(glm::mat4(1.0f), glm::radians(rotation), glm::vec3(1.0f, 0.0f, 0.0f));
+    view = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, -3.0f));
+    projection = glm::perspective(glm::radians(45.0), (double) m_width / m_height, 0.1, 100.0);
 
     int width, height, channels_in_file;
 
