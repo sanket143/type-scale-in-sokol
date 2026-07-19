@@ -4,8 +4,12 @@
 #include "sokol_audio.h"
 #include "sokol_gfx.h"
 #include "sokol_glue.h"
+#include "ext/matrix_float4x4.hpp"
+#include "gtc/type_ptr.hpp"
+#include <print>
 
 GameState game_state;
+
 
 void init(void) {
   sg_desc desc = (sg_desc){
@@ -14,7 +18,6 @@ void init(void) {
   };
 
   sg_setup(&desc);
-
   game_state.init();
 }
 
@@ -35,6 +38,12 @@ void frame(void) {
   sg_apply_pipeline(game_state.m_pipeline);
   sg_apply_bindings(game_state.m_bindings);
 
+  vs_params_t vs_params;
+  memcpy(vs_params.mvp, glm::value_ptr(game_state.mvp), sizeof(glm::mat4));
+
+  sg_range sr = SG_RANGE(vs_params); // (sg_range){ &vs_params, sizeof(float) * 16 };
+  sg_apply_uniforms(UB_vs_params, &sr);
+
   sg_draw(0, 6, 1);
 
   sg_apply_viewport(0, 0, sapp_width(), sapp_height(), true);
@@ -44,7 +53,10 @@ void frame(void) {
   sg_commit();
 }
 
-void cleanup(void) { sg_shutdown(); }
+void cleanup(void) {
+  game_state.end();
+  sg_shutdown();
+}
 
 void input(const sapp_event *e) {}
 

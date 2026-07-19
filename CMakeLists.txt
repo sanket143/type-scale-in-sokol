@@ -24,6 +24,7 @@ add_library(glm INTERFACE)
 add_library(sokol STATIC vendor/sokol/sokol.c ${SOKOL_HEADERS})
 
 target_include_directories(glm INTERFACE vendor/glm)
+target_include_directories(glm INTERFACE vendor/stb)
 target_include_directories(sokol INTERFACE vendor/sokol)
 
 find_package(Threads REQUIRED)
@@ -42,6 +43,6 @@ target_link_options(game PRIVATE
     "-sUSE_WEBGL2=1"
     "-sALLOW_MEMORY_GROWTH=1"
     "-sASYNCIFY=0"
-    # "--preload-file assets"  # Uncomment this later to bundle a folder of images/sounds
+    "--preload-file" "${CMAKE_CURRENT_SOURCE_DIR}/src/assets@/assets"
+    # "--shell-file" "../web/shell.html"
 )
-

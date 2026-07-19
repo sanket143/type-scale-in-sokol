@@ -1,12 +1,18 @@
 #ifndef GAME_STATE_H
 #define GAME_STATE_H
 
+#define STB_IMAGE_IMPLEMENTATION
+
+#include <cstdint>
+#include <print>
 #include "sokol_letterbox.h"
 #include "sokol_gfx.h"
 #include "shaders/triangle.glsl.h"
 #include "ext/vector_float3.hpp"
 #include "ext/vector_float2.hpp"
-#include <cstdint>
+#include "ext/matrix_float4x4.hpp"
+#include "ext/matrix_transform.hpp"
+#include "stb_image.h"
 
 typedef struct  {
     glm::vec3 position;
@@ -19,27 +25,47 @@ public:
   int m_width;
   int m_height;
 
+  // matrices
+  glm::mat4 mvp;
+
   sg_pipeline m_pipeline;
   sg_bindings m_bindings;
   sg_pass_action m_pass_action;
   slbx_letterbox_desc lbox;
 
+  stbi_uc* image_pixels;
+
   void init() {
     // window
-    m_height = 720;
-    m_width = 720;
+    m_height = 64;
+    m_width = 64;
 
-    uint32_t pixels[4*4] = {
-      0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF, 0xFF000000,
-      0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF,
-      0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF, 0xFF000000,
-      0xFF000000, 0xFFFFFFFF, 0xFF000000, 0xFFFFFFFF,
-    };
+    mvp = glm::rotate(glm::mat4(1.0f), glm::radians(0.0f), glm::vec3(1.0f, 0.0f, 0.0f));
 
+    int width, height, channels_in_file;
+
+    stbi_set_flip_vertically_on_load(true);
+    image_pixels = stbi_load(
+      "assets/letter_S.png",
+      &width, &height, &channels_in_file, 4
+    );
+
+    if(!image_pixels){
+      std::println("Failed to load image");
+    } else {
+      std::println("Image details: {}, {}, {}", width, height, channels_in_file);
+    }
+
+    size_t pixel_data_size = width * height * 4;
     sg_image_desc img_desc = (sg_image_desc){
-      .width = 4,
-      .height = 4,
-      .data.mip_levels[0] = SG_RANGE(pixels),
+      .type = SG_IMAGETYPE_2D,
+      .width = width,
+      .height = height,
+      .pixel_format = SG_PIXELFORMAT_RGBA8,
+      .data.mip_levels[0] = {
+        .ptr = image_pixels,
+        .size = pixel_data_size
+      },
       .label = "texcube-image",
     };
 
@@ -49,39 +75,47 @@ public:
        .label = "checkboard"
     };
 
-    m_bindings.views[0] = sg_make_view(&view_dsc);
+    m_bindings.views[VIEW_tex] = sg_make_view(&view_dsc);
 
     sg_sampler_desc sampler_dsc = (sg_sampler_desc){
-      .label = "texcube-sampler"
+      .min_filter = SG_FILTER_NEAREST,
+      .mag_filter = SG_FILTER_NEAREST,
+      .wrap_u = SG_WRAP_CLAMP_TO_BORDER,
+      .wrap_v = SG_WRAP_CLAMP_TO_BORDER,
+      .wrap_w = SG_WRAP_CLAMP_TO_BORDER,
+      .border_color = SG_BORDERCOLOR_TRANSPARENT_BLACK,
+      .label = "texcube-sampler",
     };
 
     m_bindings.samplers[SMP_smp] = sg_make_sampler(&sampler_dsc);
 
+    float uv_max = 1;
+
     // pipeline
     Vertex vertices[] = {
       Vertex {
-        .position = glm::vec3{ 0.5f,  0.5f, 0.5f },
+        .position = glm::vec3{ 0.5f,  0.5f, 0.0f },
         .color = 0xff3c14dc,
-        .uv = glm::vec2{100, 100},
+        .uv = glm::vec2{uv_max, uv_max},
       },
       Vertex {
-        .position = glm::vec3{ 0.5f,  -0.5f, 0.5f },
+        .position = glm::vec3{ 0.5f,  -0.5f, 0.0f },
         .color = 0xff3c14dc,
-        .uv = glm::vec2{0, 100},
+        .uv = glm::vec2{uv_max, 0},
       },
       Vertex {
-        .position = glm::vec3{ -0.5f,  -0.5f, 0.5f },
+        .position = glm::vec3{ -0.5f,  -0.5f, 0.0f },
         .color = 0xff3c14dc,
         .uv = glm::vec2{0, 0},
       },
       Vertex {
-        .position = glm::vec3{ -0.5f,  0.5f, 0.5f },
+        .position = glm::vec3{ -0.5f,  0.5f, 0.0f },
         .color = 0xff3c14dc,
-        .uv = glm::vec2{0, 100},
+        .uv = glm::vec2{0, uv_max},
       },
     };
 
-    uint16_t indices[] = {0, 2, 1, 2, 0, 3};
+    uint16_t indices[] = {0, 1, 3, 1, 2, 3};
 
     sg_buffer_desc v_buffer_desc = (sg_buffer_desc){
       .data = SG_RANGE(vertices),
@@ -96,12 +130,25 @@ public:
 
     m_bindings.vertex_buffers[0] = sg_make_buffer(&v_buffer_desc);
     m_bindings.index_buffer = sg_make_buffer(&v_index_buffer_desc);
-    // m_bindings.index_buffer // why is this singular? and not plural?
 
     sg_shader shd = sg_make_shader(triangle_shader_desc(sg_query_backend()));
+
     sg_pipeline_desc dsc = (sg_pipeline_desc){
       .shader = shd,
       .index_type = SG_INDEXTYPE_UINT16,
+      .cull_mode = SG_CULLMODE_BACK,
+      .colors[0] = {
+        .blend = {
+          .enabled = true,
+          .src_factor_rgb = SG_BLENDFACTOR_SRC_ALPHA,
+          .dst_factor_rgb = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
+          .op_rgb = SG_BLENDOP_ADD,
+
+          .src_factor_alpha = SG_BLENDFACTOR_ONE,
+          .dst_factor_alpha = SG_BLENDFACTOR_ONE_MINUS_SRC_ALPHA,
+          .op_alpha = SG_BLENDOP_ADD,
+        }
+      },
       .layout = {
         .attrs = {
           [ATTR_triangle_position].format = SG_VERTEXFORMAT_FLOAT3,
@@ -123,6 +170,10 @@ public:
     lbox.anchor = SLBX_ANCHOR_CENTER;
     lbox.content_aspect_ratio = 1.0;
   };
+
+  void end(){
+    stbi_image_free(image_pixels);
+  }
 };
 
 #endif
