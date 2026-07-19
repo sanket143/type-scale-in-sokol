@@ -16,8 +16,8 @@ set(GLM_HEADERS
 set(SOKOL_HEADERS
     vendor/sokol/sokol_gfx.h
     vendor/sokol/sokol_app.h
-    vendor/sokol/sokol_audio.h
     vendor/sokol/sokol_glue.h
+    vendor/sokol/sokol_time.h
 )
 
 add_library(glm INTERFACE)
@@ -44,5 +44,5 @@ target_link_options(game PRIVATE
     "-sALLOW_MEMORY_GROWTH=1"
     "-sASYNCIFY=0"
     "--preload-file" "${CMAKE_CURRENT_SOURCE_DIR}/src/assets@/assets"
-    # "--shell-file" "../web/shell.html"
+    "--shell-file" "../web/shell.html"
 )

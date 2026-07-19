@@ -1,9 +1,10 @@
+#define SOKOL_TIME_IMPL
+
 #include "ext/matrix_transform.hpp"
 #include "ext/vector_float3.hpp"
 #include "state.h"
 #include "sokol_log.h"
 #include "sokol_app.h"
-#include "sokol_audio.h"
 #include "sokol_gfx.h"
 #include "sokol_glue.h"
 #include "ext/matrix_float4x4.hpp"
