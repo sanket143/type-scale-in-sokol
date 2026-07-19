@@ -58,14 +58,19 @@ void frame(void) {
   sg_apply_bindings(game_state.m_bindings);
 
 
-  for(int i = 0; i < 1; i++){
+  for(int i = 0; i < 6; i++){
     vs_params_t vs_params;
 
-    // game_state.rotation += 0.5;
-    game_state.model = glm::rotate(game_state.model, glm::radians(game_state.rotation), glm::vec3(0.0, 0.0, 1.0));
-    memcpy(vs_params.model , glm::value_ptr(game_state.model), sizeof(glm::mat4));
+    glm::mat4 m = glm::translate(game_state.model, glm::vec3(-1.0 + 0.5 * i, 0.0, 0.0));
+    m = glm::scale(m, glm::vec3(0.2, 0.2, 0.2));
+    // m = glm::rotate(m, glm::radians(game_state.rotation), glm::vec3(0.0, 0.0, 1.0));
+
+    memcpy(vs_params.model , glm::value_ptr(m), sizeof(glm::mat4));
     memcpy(vs_params.view , glm::value_ptr(game_state.view), sizeof(glm::mat4));
     memcpy(vs_params.projection, glm::value_ptr(game_state.projection), sizeof(glm::mat4));
+    vs_params.idx = i;
+
+    // game_state.model = glm::rotate(game_state.model, glm::radians(game_state.rotation), glm::vec3(0.0, 0.0, 1.0));
 
     sg_range sr = SG_RANGE(vs_params);
     sg_apply_uniforms(UB_vs_params, &sr);

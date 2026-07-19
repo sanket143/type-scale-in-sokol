@@ -42,33 +42,33 @@ public:
 
   void init() {
     // window
-    m_height = 270;
-    m_width = 480;
+    m_height = 320;
+    m_width = 320;
     rotation = 0.5;
 
     model = glm::rotate(glm::mat4(1.0f), glm::radians(rotation), glm::vec3(1.0f, 0.0f, 0.0f));
     view = glm::translate(glm::mat4(1.0f), glm::vec3(0.0f, 0.0f, -3.0f));
     projection = glm::perspective(glm::radians(45.0), (double) m_width / m_height, 0.1, 100.0);
 
-    int width, height, channels_in_file;
+    int img_width, img_height, channels_in_file;
 
     stbi_set_flip_vertically_on_load(true);
     image_pixels = stbi_load(
-      "assets/letter_S.png",
-      &width, &height, &channels_in_file, 4
+      "assets/letters-sprite-sheet.png",
+      &img_width, &img_height, &channels_in_file, 4
     );
 
     if(!image_pixels){
       std::println("Failed to load image");
     } else {
-      std::println("Image details: {}, {}, {}", width, height, channels_in_file);
+      std::println("Image details: {}, {}, {}", img_width, img_height, channels_in_file);
     }
 
-    size_t pixel_data_size = width * height * 4;
+    size_t pixel_data_size = img_width * img_height * 4;
     sg_image_desc img_desc = (sg_image_desc){
       .type = SG_IMAGETYPE_2D,
-      .width = width,
-      .height = height,
+      .width = img_width,
+      .height = img_height,
       .pixel_format = SG_PIXELFORMAT_RGBA8,
       .data.mip_levels[0] = {
         .ptr = image_pixels,
@@ -97,29 +97,30 @@ public:
 
     m_bindings.samplers[SMP_smp] = sg_make_sampler(&sampler_dsc);
 
-    float uv_max = 1;
+    float uv_max_x = 256.0 / img_width;
+    float uv_max_y = 256.0 / img_height;
 
     // pipeline
     Vertex vertices[] = {
       Vertex {
-        .position = glm::vec3{ 0.5f,  0.5f, 0.0f },
+        .position = glm::vec3{ 1.0f,  1.0f, 0.0f },
         .color = 0xff3c14dc,
-        .uv = glm::vec2{uv_max, uv_max},
+        .uv = glm::vec2{uv_max_x, uv_max_y},
       },
       Vertex {
-        .position = glm::vec3{ 0.5f,  -0.5f, 0.0f },
+        .position = glm::vec3{ 1.0f,  -1.0f, 0.0f },
         .color = 0xff3c14dc,
-        .uv = glm::vec2{uv_max, 0},
+        .uv = glm::vec2{uv_max_x, 0},
       },
       Vertex {
-        .position = glm::vec3{ -0.5f,  -0.5f, 0.0f },
+        .position = glm::vec3{ -1.0f,  -1.0f, 0.0f },
         .color = 0xff3c14dc,
         .uv = glm::vec2{0, 0},
       },
       Vertex {
-        .position = glm::vec3{ -0.5f,  0.5f, 0.0f },
+        .position = glm::vec3{ -1.0f,  1.0f, 0.0f },
         .color = 0xff3c14dc,
-        .uv = glm::vec2{0, uv_max},
+        .uv = glm::vec2{0, uv_max_y},
       },
     };
 
@@ -171,7 +172,7 @@ public:
     m_pass_action = (sg_pass_action){
       .colors[0] = {
         .load_action = SG_LOADACTION_CLEAR,
-        .clear_value = {1, 1, 1, 1}
+        .clear_value = {1.0, 1.0, 1.0, 1}
       },
     };
 
