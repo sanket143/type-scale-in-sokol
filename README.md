@@ -1,8 +1,6 @@
-# Building instructions (Notes to myself)
+Submission for https://itch.io/jam/kenney-jam-2026
 
-- Requires building bkaradzic/bgfx for shaderc tool
-- shadercRelease should be in your path
-- d3d4linux.exe should be in your path, refer to https://github.com/samhocevar/d3d4linux. Following should exist.
-  - bgfx/.build/linux64_clang/windows/d3d4linux.exe
-  - bgfx/.build/linux64_clang/windows/d3dcompiler_43.dll
-  - bgfx/.build/linux64_clang/windows/d3dcompiler_47.dll
+- Requires following github projects in ../ directory
+  - https://github.com/floooh/sokol
+  - https://github.com/g-truc/glm
+  - https://github.com/nothings/stb

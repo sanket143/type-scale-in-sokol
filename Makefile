@@ -9,7 +9,7 @@ libs:
 	PROJECT_DIR=${CURDIR} sh vendor/glm/update.sh
 	PROJECT_DIR=${CURDIR} sh vendor/stb/update.sh
 
-build-web: build-html5
+itch: build-html5
 	rm -rf build/scale-type-game.zip
 	cd build && mv game.html index.html
 	cd build && zip scale-type-game.zip index.html

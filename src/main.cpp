@@ -103,7 +103,7 @@ void cleanup(void) {
 
 void input(const sapp_event *e) {
   switch(e->type){
-    case SAPP_EVENTTYPE_KEY_UP: {
+    case SAPP_EVENTTYPE_KEY_DOWN: {
       switch(e->key_code){
         case SAPP_KEYCODE_S:
         case SAPP_KEYCODE_C:
